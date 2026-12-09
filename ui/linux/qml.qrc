@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/ui/linux">
+        <file>Main.qml</file>
+    </qresource>
+</RCC>

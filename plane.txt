@@ -1,0 +1,468 @@
+# Linux2Phone — Especificação Técnica do Projeto
+
+**Nome:** Linux2Phone  
+**Descrição:** Aplicação multiplataforma para transmissão de áudio de um computador Linux para um dispositivo Android.  
+**Versão do documento:** 1.0  
+**Linguagem principal:** C++20  
+**Plataformas:** Linux Desktop e Android.
+
+---
+
+# 1. Visão geral
+
+O Linux2Phone é uma aplicação que permite utilizar um smartphone Android como dispositivo de saída de áudio de um computador Linux.
+
+O sistema captura o áudio reproduzido pelo computador e transmite-o em tempo real para o smartphone, que recebe os dados e reproduz o som através dos seus altifalantes ou auscultadores.
+
+A aplicação deverá funcionar através de duas modalidades:
+
+- Wi-Fi: comunicação entre dispositivos através de uma rede local.
+- USB: comunicação entre o computador e o smartphone através de um cabo USB.
+
+O objetivo é oferecer uma alternativa própria a aplicações como AudioRelay, permitindo controlar todo o processo de transmissão.
+
+# 2. Objetivos principais
+
+1. Capturar todo o áudio do sistema Linux.
+2. Transmitir áudio em tempo real para Android.
+3. Permitir comunicação via Wi-Fi.
+4. Permitir comunicação via USB.
+5. Reproduzir áudio no smartphone com baixa latência.
+6. Disponibilizar uma interface gráfica moderna.
+7. Permitir controlar o volume da reprodução.
+8. Mostrar o estado da conexão.
+9. Apresentar informações sobre a qualidade da transmissão.
+10. Reutilizar o máximo possível do código C++ nas duas plataformas.
+
+# 3. Arquitetura do sistema
+
+O projeto terá dois componentes principais.
+
+## 3.1. Linux Desktop — Servidor
+
+Responsabilidades:
+
+- Capturar áudio do sistema.
+- Processar os dados de áudio.
+- Codificar áudio com Opus.
+- Gerir conexões.
+- Transmitir pacotes para Android.
+- Monitorizar a qualidade da conexão.
+- Controlar a transmissão.
+
+Tecnologias:
+
+- C++20.
+- Qt 6.
+- QML.
+- PipeWire.
+- Opus.
+- CMake.
+- UDP/TCP.
+
+## 3.2. Android — Cliente
+
+Responsabilidades:
+
+- Estabelecer conexão com o servidor.
+- Receber os pacotes de áudio.
+- Descodificar o áudio.
+- Reproduzir o som através dos altifalantes.
+- Controlar o volume.
+- Apresentar informações da transmissão.
+- Reconectar quando houver interrupção, se possível.
+
+Tecnologias:
+
+- C++20.
+- Qt 6 / QML.
+- Android NDK.
+- Oboe / AAudio.
+- Opus.
+- CMake.
+
+# 4. Tecnologias e bibliotecas
+
+| Tecnologia | Finalidade |
+|---|---|
+| C++20 | Linguagem principal |
+| Qt 6 | Framework multiplataforma |
+| QML | Interfaces gráficas |
+| PipeWire | Captura de áudio no Linux |
+| PulseAudio | Compatibilidade com sistemas que utilizam PulseAudio |
+| Oboe | Reprodução de áudio Android |
+| Opus | Compressão e descompressão |
+| UDP | Transporte de áudio |
+| TCP | Comunicação de controlo |
+| ADB | Comunicação USB inicial |
+| CMake | Sistema de compilação |
+| Android NDK | Compilação Android |
+
+## 4.1. Estratégia de áudio
+
+O sistema deverá utilizar Opus para comprimir os dados antes da transmissão.
+
+Configuração inicial recomendada:
+
+- Codec: Opus.
+- Frequência de amostragem: 48 kHz.
+- Canais: estéreo.
+- Frame duration: 20 ms.
+- Áudio em tempo real.
+- Buffer adaptativo para compensar variações da rede.
+
+Os parâmetros deverão ser configuráveis futuramente.
+
+# 5. Modos de conexão
+
+## 5.1. Modo Wi-Fi
+
+O computador e o smartphone deverão estar conectados à mesma rede local.
+
+Funcionamento:
+
+1. O servidor Linux inicia.
+2. O servidor disponibiliza um serviço de descoberta.
+3. O Android procura computadores disponíveis.
+4. O utilizador seleciona o computador.
+5. Os dispositivos estabelecem comunicação.
+6. O servidor começa a transmitir áudio.
+
+Funcionalidades:
+
+- Descoberta automática.
+- Conexão manual por endereço IP.
+- Identificação do computador.
+- Indicador de qualidade da conexão.
+- Reconexão automática.
+
+Protocolo recomendado:
+
+- UDP para transporte de áudio.
+- TCP para controlo e configuração.
+- Descoberta através de mDNS ou mecanismo equivalente.
+
+## 5.2. Modo USB
+
+O sistema deverá permitir transmitir áudio através de cabo USB.
+
+### Primeira implementação
+
+Utilizar Android Debug Bridge (ADB).
+
+Funcionamento:
+
+1. Ligar o smartphone ao computador.
+2. Ativar a depuração USB no Android.
+3. Autorizar o computador no smartphone.
+4. Estabelecer encaminhamento de uma porta TCP.
+5. Iniciar a comunicação entre as aplicações.
+6. Transmitir os pacotes de áudio.
+
+### Evolução futura
+
+Investigar comunicação USB direta através de Android Open Accessory ou USB Host, de acordo com a compatibilidade dos dispositivos.
+
+O objetivo futuro é permitir utilização por cabo sem depender da depuração USB.
+
+# 6. Protocolo de comunicação
+
+O sistema deverá utilizar um protocolo próprio para organizar os dados transmitidos.
+
+Cada pacote de áudio deverá conter:
+
+- Identificador da sessão.
+- Número sequencial do pacote.
+- Timestamp.
+- Identificação do formato.
+- Dados de áudio codificados.
+
+Exemplo conceptual:
+
+    AudioPacket {
+        session_id;
+        sequence_number;
+        timestamp;
+        codec;
+        payload;
+    }
+
+O protocolo deverá permitir:
+
+- Identificar pacotes perdidos.
+- Reordenar pacotes quando necessário.
+- Sincronizar a reprodução.
+- Detetar interrupções.
+- Evitar reprodução de pacotes antigos.
+
+A implementação deverá utilizar um buffer de jitter no Android.
+
+# 7. Interface gráfica
+
+A interface deverá ser moderna, simples e responsiva.
+
+## 7.1. Interface Linux
+
+Elementos principais:
+
+- Nome Linux2Phone.
+- Estado do servidor.
+- Estado da conexão.
+- Seleção do modo Wi-Fi ou USB.
+- Lista de dispositivos encontrados.
+- Endereço IP.
+- Botão para iniciar transmissão.
+- Botão para parar transmissão.
+- Controlo de volume.
+- Indicador de atividade de áudio.
+- Estatísticas da transmissão.
+
+## 7.2. Interface Android
+
+Elementos principais:
+
+- Nome do computador conectado.
+- Estado da conexão.
+- Modo de conexão.
+- Botão para conectar.
+- Botão para desconectar.
+- Controlo de volume.
+- Indicador de áudio recebido.
+- Informações sobre latência.
+- Informações sobre qualidade da transmissão.
+
+## 7.3. Design
+
+Diretrizes visuais:
+
+- Tema escuro como padrão.
+- Interface minimalista.
+- Elementos modernos.
+- Ícones intuitivos.
+- Animações discretas.
+- Indicadores visuais de conexão.
+- Compatibilidade com diferentes tamanhos de ecrã.
+
+# 8. Estrutura de diretórios
+
+Estrutura inicial proposta:
+
+    Linux2Phone/
+    │
+    ├── CMakeLists.txt
+    ├── README.md
+    ├── LICENSE
+    │
+    ├── shared/
+    │   ├── audio/
+    │   │   ├── AudioEncoder.cpp
+    │   │   ├── AudioEncoder.h
+    │   │   ├── AudioDecoder.cpp
+    │   │   └── AudioDecoder.h
+    │   │
+    │   ├── network/
+    │   │   ├── AudioProtocol.cpp
+    │   │   ├── AudioProtocol.h
+    │   │   ├── NetworkManager.cpp
+    │   │   └── NetworkManager.h
+    │   │
+    │   └── common/
+    │       ├── AudioConfig.h
+    │       └── ConnectionState.h
+    │
+    ├── linux/
+    │   ├── capture/
+    │   │   ├── AudioCapture.cpp
+    │   │   ├── AudioCapture.h
+    │   │   ├── PipeWireCapture.cpp
+    │   │   └── PipeWireCapture.h
+    │   │
+    │   ├── server/
+    │   │   ├── AudioServer.cpp
+    │   │   └── AudioServer.h
+    │   │
+    │   └── main.cpp
+    │
+    ├── android/
+    │   ├── playback/
+    │   │   ├── AudioPlayer.cpp
+    │   │   └── AudioPlayer.h
+    │   │
+    │   ├── client/
+    │   │   ├── AudioClient.cpp
+    │   │   └── AudioClient.h
+    │   │
+    │   └── main.cpp
+    │
+    ├── ui/
+    │   ├── linux/
+    │   │   └── Main.qml
+    │   │
+    │   ├── android/
+    │   │   └── Main.qml
+    │   │
+    │   └── components/
+    │       ├── ConnectionCard.qml
+    │       ├── VolumeControl.qml
+    │       └── AudioVisualizer.qml
+    │
+    ├── usb/
+    │   ├── AdbManager.cpp
+    │   └── AdbManager.h
+    │
+    ├── resources/
+    │   ├── icons/
+    │   └── images/
+    │
+    └── tests/
+
+A estrutura poderá ser ajustada conforme a implementação evoluir.
+
+# 9. Segurança
+
+A aplicação deverá implementar:
+
+- Identificação dos dispositivos.
+- Autorização de conexões.
+- Proteção contra dispositivos desconhecidos.
+- Validação dos pacotes recebidos.
+- Limitação do tamanho dos pacotes.
+- Possibilidade de autenticação.
+- Proteção da comunicação de controlo.
+
+A comunicação não deverá aceitar comandos arbitrários enviados por dispositivos desconhecidos.
+
+# 10. Desempenho
+
+O projeto deverá priorizar:
+
+- Baixa latência.
+- Baixo consumo de CPU.
+- Baixo consumo de memória.
+- Estabilidade da reprodução.
+- Utilização eficiente da largura de banda.
+- Funcionamento prolongado sem interrupções.
+
+A transmissão deverá utilizar buffers pequenos e processamento de áudio assíncrono.
+
+Objetivo inicial de desempenho: procurar manter uma latência ponta a ponta inferior a 100 ms em condições favoráveis de rede. Este valor deverá ser medido e otimizado, não assumido como garantido.
+
+# 11. Plano de desenvolvimento
+
+O desenvolvimento será dividido em fases.
+
+## Fase 1 — Preparação
+
+- Instalar ferramentas de desenvolvimento.
+- Instalar Qt 6.
+- Configurar CMake.
+- Configurar compilador C++.
+- Preparar Android SDK e NDK.
+- Criar estrutura do projeto.
+
+## Fase 2 — Captura de áudio Linux
+
+- Implementar captura com PipeWire.
+- Capturar áudio do sistema.
+- Testar frequência de amostragem.
+- Validar canais estéreo.
+- Garantir funcionamento contínuo.
+
+## Fase 3 — Comunicação Wi-Fi
+
+- Implementar servidor.
+- Implementar cliente.
+- Estabelecer comunicação.
+- Enviar dados de teste.
+- Implementar protocolo de áudio.
+
+## Fase 4 — Reprodução Android
+
+- Integrar Opus.
+- Implementar descodificação.
+- Integrar Oboe.
+- Reproduzir áudio recebido.
+- Implementar buffer de jitter.
+
+## Fase 5 — Interface gráfica
+
+- Criar interface Linux.
+- Criar interface Android.
+- Integrar controlos.
+- Mostrar estado da conexão.
+- Adicionar volume e indicadores.
+
+## Fase 6 — Comunicação USB
+
+- Integrar ADB.
+- Implementar encaminhamento de portas.
+- Detetar dispositivos conectados.
+- Testar transmissão através de cabo.
+- Investigar alternativa sem depuração USB.
+
+## Fase 7 — Otimização
+
+- Reduzir latência.
+- Otimizar buffers.
+- Tratar perda de pacotes.
+- Implementar reconexão.
+- Testar diferentes dispositivos.
+
+## Fase 8 — Distribuição
+
+- Gerar executável Linux.
+- Gerar APK Android.
+- Preparar documentação.
+- Preparar instaladores.
+- Criar versão inicial estável.
+
+# 12. Critérios de conclusão
+
+A primeira versão será considerada funcional quando:
+
+1. O Linux conseguir capturar o áudio do sistema.
+2. O áudio for transmitido através de Wi-Fi.
+3. O Android conseguir receber e reproduzir o áudio.
+4. O sistema permitir iniciar e interromper a transmissão.
+5. O utilizador conseguir controlar o volume.
+6. A conexão USB funcionar através do mecanismo implementado.
+7. A aplicação apresentar corretamente os estados de conexão.
+8. O sistema funcionar de forma estável durante testes prolongados.
+
+# 13. Regras de desenvolvimento
+
+- Utilizar C++ como linguagem principal.
+- Manter a lógica de negócio partilhada.
+- Evitar duplicação de código.
+- Separar captura, codificação, comunicação e reprodução.
+- Utilizar interfaces independentes de plataforma quando possível.
+- Utilizar CMake para gerir a compilação.
+- Documentar as classes e funções importantes.
+- Implementar e testar uma funcionalidade de cada vez.
+- Não avançar para funcionalidades complexas antes de validar as anteriores.
+
+# 14. Referências oficiais
+
+- Qt: https://www.qt.io/
+- Qt for Android: https://doc.qt.io/qt-6/android.html
+- PipeWire: https://pipewire.org/
+- Opus: https://opus-codec.org/
+- Oboe: https://github.com/google/oboe
+- Android NDK: https://developer.android.com/ndk
+- Android ADB: https://developer.android.com/tools/adb
+- CMake: https://cmake.org/
+
+---
+
+# 15. Resultado esperado
+
+No final, o Linux2Phone deverá permitir que qualquer utilizador:
+
+1. Instale a aplicação no Linux.
+2. Instale a aplicação no Android.
+3. Escolha Wi-Fi ou USB.
+4. Conecte os dois dispositivos.
+5. Inicie a transmissão.
+6. Utilize o smartphone como coluna do computador.
+
+**Visão final:** uma solução própria, multiplataforma, desenvolvida principalmente em C++, com transmissão de áudio em tempo real e suporte para conexão sem fios e por cabo.
