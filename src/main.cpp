@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
@@ -10,6 +11,7 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("Linux2Phone"));
     app.setApplicationVersion(QStringLiteral("0.2.0"));
     app.setOrganizationName(QStringLiteral("Linux2Phone"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/linux2phone.svg")));
 
     AppController controller;
 
