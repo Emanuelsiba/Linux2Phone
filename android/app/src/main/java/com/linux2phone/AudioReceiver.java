@@ -12,13 +12,20 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -47,6 +54,41 @@ final class AudioReceiver {
 
     boolean isRunning() {
         return running.get();
+    }
+
+    String getIpAddressSummary() {
+        List<String> addresses = new ArrayList<>();
+        try {
+            Enumeration<NetworkInterface> interfaces =
+                    NetworkInterface.getNetworkInterfaces();
+            while (interfaces != null && interfaces.hasMoreElements()) {
+                NetworkInterface networkInterface = interfaces.nextElement();
+                if (!networkInterface.isUp() || networkInterface.isLoopback()) {
+                    continue;
+                }
+
+                Enumeration<InetAddress> interfaceAddresses =
+                        networkInterface.getInetAddresses();
+                while (interfaceAddresses.hasMoreElements()) {
+                    InetAddress address = interfaceAddresses.nextElement();
+                    if (address instanceof Inet4Address
+                            && !address.isLoopbackAddress()
+                            && !address.isLinkLocalAddress()) {
+                        addresses.add(networkInterface.getName()
+                                + ": " + address.getHostAddress());
+                    }
+                }
+            }
+        } catch (SocketException exception) {
+            Log.e(TAG, "Failed to get device IP addresses", exception);
+            return "IP do telefone indisponível (erro ao consultar a rede).";
+        }
+
+        Collections.sort(addresses);
+        if (addresses.isEmpty()) {
+            return "IP do telefone indisponível. Ligue o Wi-Fi ou os dados móveis.";
+        }
+        return "IP do telefone: " + String.join(" | ", addresses);
     }
 
     void start() {

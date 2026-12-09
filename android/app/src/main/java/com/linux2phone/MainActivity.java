@@ -12,6 +12,7 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     private AudioReceiver receiver;
     private TextView statusView;
+    private TextView ipView;
     private Button toggleButton;
 
     @Override
@@ -60,6 +61,13 @@ public final class MainActivity extends Activity {
         statusView.setPadding(12, 32, 12, 32);
         layout.addView(statusView, matchWrap());
 
+        ipView = new TextView(this);
+        ipView.setTextColor(Color.rgb(155, 165, 180));
+        ipView.setTextSize(14);
+        ipView.setGravity(Gravity.CENTER);
+        ipView.setVisibility(ViewGroup.GONE);
+        layout.addView(ipView, matchWrap());
+
         toggleButton = new Button(this);
         toggleButton.setText("Iniciar recepção");
         toggleButton.setOnClickListener(view -> toggleReceiver());
@@ -91,9 +99,12 @@ public final class MainActivity extends Activity {
             receiver.stop();
             toggleButton.setText("Iniciar recepção");
             statusView.setText("Recepção interrompida.");
+            ipView.setVisibility(ViewGroup.GONE);
         } else {
             try {
                 receiver.start();
+                ipView.setText(receiver.getIpAddressSummary());
+                ipView.setVisibility(ViewGroup.VISIBLE);
                 toggleButton.setText("Parar recepção");
             } catch (IllegalStateException exception) {
                 showStatus(exception.getMessage());
