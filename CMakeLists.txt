@@ -12,7 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick QuickControls2)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Quick QuickControls2)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3)
@@ -23,6 +23,10 @@ add_executable(linux2phone
     src/AppController.cpp
     shared/common/AudioConfig.h
     shared/common/ConnectionState.h
+    linux/playback/OpusAudioReceiver.cpp
+    linux/playback/OpusAudioReceiver.h
+    linux/playback/PipeWirePlayback.cpp
+    linux/playback/PipeWirePlayback.h
     shared/network/AudioProtocol.cpp
     shared/network/AudioProtocol.h
     shared/network/OpusAudioSender.cpp
@@ -41,6 +45,7 @@ target_include_directories(linux2phone PRIVATE
 target_link_libraries(linux2phone PRIVATE
     Qt6::Core
     Qt6::Gui
+    Qt6::Network
     Qt6::Quick
     Qt6::QuickControls2
     ${PIPEWIRE_LIBRARIES}

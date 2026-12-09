@@ -1,22 +1,21 @@
 # Linux2Phone
 
-Linux2Phone transmite o áudio reproduzido num computador Linux para um dispositivo Android por Wi-Fi ou USB.
+Linux2Phone transmite áudio entre Linux e Android por Wi-Fi ou USB. Os dois apps têm os modos **Player** (receber e reproduzir) e **Server** (capturar e transmitir).
 
 ## Estado atual
 
-Este repositorio contem a base do aplicativo desktop Linux:
+O aplicativo Linux oferece:
 
 - projeto CMake C++20;
 - interface Qt 6/QML;
 - configuracao de audio em 48 kHz, stereo e frames de 20 ms;
-- captura da saída de áudio padrão através do PipeWire;
-- codificação Opus em frames de 20 ms;
-- envio UDP do protocolo Linux2Phone para um endereço configurável (porta 50005);
+- modo Server: captura da saída padrão através do PipeWire, codifica em Opus e envia por UDP ou TCP via ADB;
+- modo Player: recebe UDP/TCP, descodifica Opus e reproduz através do PipeWire;
 - camadas separadas para captura, rede e interface.
 
-O receptor Android escuta UDP na porta `50005` para Wi-Fi e TCP na mesma porta para USB via ADB. Ambos os transportes usam o mesmo protocolo de pacotes Opus; no TCP, o cabeçalho de tamanho delimita cada pacote.
+No Android, o modo Player escuta UDP e TCP na porta `50005`. O modo Server captura áudio reproduzido por apps compatíveis, codifica-o em Opus e envia por Wi-Fi ou USB/ADB. A captura Android requer a permissão de gravação de áudio e a confirmação de captura de ecrã/áudio do sistema; alguns apps impedem a captura.
 
-Para testar a transmissão, use um receptor compatível com o protocolo Linux2Phone no endereço IP do telefone, porta UDP `50005`. A transmissão UDP não confirma que o receptor está conectado.
+Ambos os transportes usam o mesmo protocolo de pacotes Opus. No TCP, o cabeçalho de cada pacote delimita o payload.
 
 O cabeçalho UDP é serializado em little-endian e contém magic, sessão, sequência, timestamp monotônico em microssegundos, tamanho do payload e identificador do codec (`1` = Opus).
 
@@ -48,14 +47,18 @@ O APK é gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Wi-Fi
 
-Inicie a recepção no telefone, informe o IP do Android no Linux e inicie a transmissão. Os dois dispositivos devem estar na mesma rede.
+1. Ligue os dois dispositivos à mesma rede Wi-Fi.
+2. No dispositivo que vai reproduzir, abra **Player** e inicie a recepção. Anote o IP e use a porta `50005`.
+3. No dispositivo que vai enviar, abra **Server**, introduza o IP do Player e inicie a transmissão.
+
+O Server no Linux envia o áudio do computador; o Server no Android envia a reprodução capturável do telefone.
 
 ### USB via ADB
 
 1. Instale Android SDK Platform-Tools e confirme que `adb` está no `PATH` ou que `ANDROID_HOME`/`ANDROID_SDK_ROOT` aponta para o SDK.
 2. Ative a depuração USB no telefone, ligue-o ao computador e autorize a depuração.
-3. Inicie a recepção no app Android.
-4. Selecione **USB** no Linux e inicie a transmissão. O app cria e remove automaticamente o encaminhamento ADB TCP `50006` (computador) para `50005` (telefone).
+3. Para **Linux Server → Android Player**, inicie o Player no telefone, selecione USB no Server Linux e inicie a transmissão. O Linux cria o encaminhamento ADB `50006` → `50005`.
+4. Para **Android Server → Linux Player**, inicie o Player USB no Linux primeiro; depois selecione USB no Server Android e inicie a captura. O Linux cria o encaminhamento inverso ADB para a porta `50005`.
 
 Se houver vários dispositivos ADB ligados, deixe apenas o telefone pretendido ligado durante a transmissão.
 

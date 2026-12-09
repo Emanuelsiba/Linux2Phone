@@ -1,10 +1,14 @@
 package com.linux2phone;
 
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
 import android.media.MediaCodec;
 import android.media.MediaFormat;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.util.Log;
 
 import java.io.DataInputStream;
@@ -23,7 +27,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,6 +43,7 @@ final class AudioReceiver {
     private static final int FRAME_SIZE = SAMPLE_RATE / 50;
     private static final long FRAME_DURATION_US = 20000L;
 
+    private final Context context;
     private final Consumer<String> statusCallback;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile DatagramSocket udpSocket;
@@ -48,7 +52,8 @@ final class AudioReceiver {
     private Thread udpWorker;
     private Thread tcpWorker;
 
-    AudioReceiver(Consumer<String> statusCallback) {
+    AudioReceiver(Context context, Consumer<String> statusCallback) {
+        this.context = context;
         this.statusCallback = statusCallback;
     }
 
@@ -57,7 +62,7 @@ final class AudioReceiver {
     }
 
     String getIpAddressSummary() {
-        List<String> addresses = new ArrayList<>();
+        List<InterfaceAddress> addresses = new ArrayList<>();
         try {
             Enumeration<NetworkInterface> interfaces =
                     NetworkInterface.getNetworkInterfaces();
@@ -74,8 +79,9 @@ final class AudioReceiver {
                     if (address instanceof Inet4Address
                             && !address.isLoopbackAddress()
                             && !address.isLinkLocalAddress()) {
-                        addresses.add(networkInterface.getName()
-                                + ": " + address.getHostAddress());
+                        addresses.add(new InterfaceAddress(
+                                networkInterface.getName(),
+                                address.getHostAddress()));
                     }
                 }
             }
@@ -84,11 +90,61 @@ final class AudioReceiver {
             return "IP do telefone indisponível (erro ao consultar a rede).";
         }
 
-        Collections.sort(addresses);
         if (addresses.isEmpty()) {
             return "IP do telefone indisponível. Ligue o Wi-Fi ou os dados móveis.";
         }
-        return "IP do telefone: " + String.join(" | ", addresses);
+
+        InterfaceAddress selected = findHotspotAddress(addresses);
+        if (selected == null) {
+            String activeInterface = getActiveNetworkInterfaceName();
+            selected = findAddressForInterface(addresses, activeInterface);
+        }
+        if (selected == null) {
+            addresses.sort((left, right) ->
+                    left.interfaceName.compareTo(right.interfaceName));
+            selected = addresses.get(0);
+        }
+        return "IP para ligar: " + selected.address;
+    }
+
+    private InterfaceAddress findHotspotAddress(List<InterfaceAddress> addresses) {
+        String[] hotspotNames = {"ap0", "softap0", "swlan0", "wlan1"};
+        for (String hotspotName : hotspotNames) {
+            InterfaceAddress address =
+                    findAddressForInterface(addresses, hotspotName);
+            if (address != null) {
+                return address;
+            }
+        }
+        return null;
+    }
+
+    private InterfaceAddress findAddressForInterface(
+            List<InterfaceAddress> addresses, String interfaceName) {
+        if (interfaceName == null) {
+            return null;
+        }
+        for (InterfaceAddress address : addresses) {
+            if (address.interfaceName.equalsIgnoreCase(interfaceName)) {
+                return address;
+            }
+        }
+        return null;
+    }
+
+    private String getActiveNetworkInterfaceName() {
+        ConnectivityManager connectivityManager =
+                context.getSystemService(ConnectivityManager.class);
+        if (connectivityManager == null) {
+            return null;
+        }
+        Network activeNetwork = connectivityManager.getActiveNetwork();
+        if (activeNetwork == null) {
+            return null;
+        }
+        LinkProperties properties =
+                connectivityManager.getLinkProperties(activeNetwork);
+        return properties == null ? null : properties.getInterfaceName();
     }
 
     void start() {
@@ -476,6 +532,16 @@ final class AudioReceiver {
             this.sessionId = sessionId;
             this.sequenceNumber = sequenceNumber;
             this.payloadSize = payloadSize;
+        }
+    }
+
+    private static final class InterfaceAddress {
+        final String interfaceName;
+        final String address;
+
+        InterfaceAddress(String interfaceName, String address) {
+            this.interfaceName = interfaceName;
+            this.address = address;
         }
     }
 }
